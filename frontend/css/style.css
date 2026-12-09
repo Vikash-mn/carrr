@@ -1542,6 +1542,68 @@ h3 {
     color: #888e90
 }
 
+.quote-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.quote-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #e1e4e0;
+}
+
+.quote-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #d9ddd9;
+    margin-bottom: 4px;
+}
+
+.quote-total-row strong {
+    font-size: 16px;
+}
+
+.deposit-refund-note {
+    display: block;
+    color: #4f5759 !important;
+    font-size: 10px !important;
+    line-height: 1.35;
+}
+
+.field-privacy-note {
+    display: block;
+    margin-top: 4px;
+    color: #6b7274;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.car-deposit-summary {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #4e5658;
+}
+
+.car-deposit-missing {
+    color: #a12431;
+}
+
+@media (max-width: 560px) {
+    .quote-split {
+        grid-template-columns: 1fr;
+    }
+}
+
 .form-submit {
     width: 100%;
     margin-top: 17px

@@ -1,11 +1,11 @@
 (function () {
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
-  const state = { me: null, cars: [], selectedCar: null, settings: null, customerBooking: null, handoverBooking: null, notificationPreferences: null };
+  const state = { me: null, cars: [], selectedCar: null, settings: null, customerBooking: null, handoverBooking: null, detailBooking: null, revealedDL: null, notificationPreferences: null };
   const transitions = { pending: ['hold', 'confirmed', 'rejected', 'cancelled'], hold: ['confirmed', 'rejected', 'cancelled'], confirmed: ['cancelled', 'completed'], rejected: [], cancelled: [], completed: [], expired: [] };
   const fieldSpec = [
     ['name', 'Vehicle display name', 'text', true], ['brand', 'Brand', 'text', true], ['model', 'Model', 'text', true], ['manufacturing_year', 'Manufacturing year', 'number'],
-    ['price_per_day', 'Price per day (₹)', 'number', true], ['price_per_hour', 'Price per hour (₹)', 'number'], ['security_deposit', 'Security deposit (₹)', 'number'], ['extra_kilometer_charge', 'Extra km charge (₹)', 'number'],
+    ['price_per_day', 'Price per day (₹)', 'number', true], ['price_per_hour', 'Price per hour (₹)', 'number'], ['security_deposit', 'Security deposit (₹ · 0 = no deposit, blank = unconfigured)', 'number'], ['extra_kilometer_charge', 'Extra km charge (₹)', 'number'],
     ['vehicle_category', 'Category', 'text'], ['fuel_type', 'Fuel type', 'text'], ['transmission', 'Transmission', 'text'], ['seating_capacity', 'Seating capacity', 'number', true], ['engine_capacity', 'Engine capacity', 'text'], ['mileage', 'Mileage', 'text'],
     ['description', 'Description', 'textarea'], ['air_conditioning', 'Air conditioning', 'boolean'], ['power_steering', 'Power steering', 'boolean'], ['abs', 'ABS', 'boolean'], ['airbags', 'Airbags', 'number'], ['gps', 'GPS', 'boolean'], ['bluetooth', 'Bluetooth', 'boolean'], ['parking_sensors', 'Parking sensors', 'boolean'], ['reverse_camera', 'Reverse camera', 'boolean'], ['music_system', 'Music system', 'boolean'],
     ['additional_features', 'Additional features (one per line)', 'textarea'], ['is_active', 'Listed on website', 'boolean', true], ['is_available', 'Operationally available', 'boolean', true], ['maintenance_status', 'Maintenance status', 'select'], ['availability_notes', 'Availability notes', 'textarea'],
@@ -36,10 +36,19 @@
     if (type !== 'boolean' && type !== 'select') input.value = key === 'additional_features' ? (data[key] || []).join('\n') : (data[key] ?? '');
     wrap.append(input); return wrap;
   }
+  function updateCarDepositWarning() {
+    const warning = $('#car-deposit-warning');
+    const depositInput = $('#car-fields [name="security_deposit"]');
+    if (!warning || !depositInput) return;
+    warning.hidden = depositInput.value.trim() !== '';
+  }
   function showCarEditor(car = null) {
     state.selectedCar = car; $('#car-editor').hidden = false;
     $('#car-editor-title').textContent = car ? `Edit ${car.name}` : 'Add vehicle';
     $('#car-fields').replaceChildren(...fieldSpec.map(spec => buildField(spec, car || { is_active: true, is_available: true })));
+    const depositInput = $('#car-fields [name="security_deposit"]');
+    if (depositInput) depositInput.addEventListener('input', updateCarDepositWarning);
+    updateCarDepositWarning();
     $('#image-manager').hidden = !car;
     if (car) renderImages(car.images || []); else $('#car-images').replaceChildren();
     $('#car-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -73,7 +82,8 @@
       const image = car.primary_image || (car.images[0] && car.images[0].image_path);
       if (image) { const img = el('img'); img.src = image; img.alt = ''; card.append(img); }
       else card.append(el('div', 'vehicle-thumb-placeholder', '◉'));
-      const details = el('div'); details.append(el('h3', '', car.name), el('p', '', `${car.brand} ${car.model} · ${car.vehicle_category || 'Uncategorized'}`), el('span', 'vehicle-price', `${API.money(car.price_per_day)} / day`), el('p', '', `${car.is_active ? 'Active' : 'Inactive'} · ${car.is_available ? 'Operational' : 'Unavailable'}`));
+      const details = el('div'); details.append(el('h3', '', car.name), el('p', '', `${car.brand} ${car.model} · ${car.vehicle_category || 'Uncategorized'}`), el('span', 'vehicle-price', `${API.money(car.price_per_day)} / day`), el('p', '', `${car.is_active ? 'Active' : 'Inactive'} · ${car.is_available ? 'Operational' : 'Unavailable'} · ${car.security_deposit_configured ? `Deposit ${API.money(car.security_deposit)}` : 'Deposit not configured'}`));
+      if (!car.security_deposit_configured) details.append(el('span', 'admin-warning-badge', 'Warning: Security deposit not configured (bookings blocked)'));
       const actions = el('div', 'vehicle-card-actions'); const edit = el('button', '', 'Edit'); edit.type = 'button'; edit.addEventListener('click', () => showCarEditor(car));
       const remove = el('button', 'danger-link', car.is_active ? 'Delete / deactivate' : 'Delete'); remove.type = 'button'; remove.addEventListener('click', () => confirmAction(car.is_active ? `Remove ${car.name} from the public fleet? Existing booking history will be kept.` : `Permanently delete ${car.name}?`, () => removeCar(car)));
       actions.append(edit, remove); card.append(details, actions); host.append(card);
@@ -116,7 +126,7 @@
     host.replaceChildren();
     if (!bookings.length) { host.append(el('div', 'admin-empty', 'No booking requests to show.')); return; }
     const table = el('table', 'admin-table'); const head = el('thead'); const header = el('tr');
-    (compact ? ['REQUEST', 'CUSTOMER', 'DATES', 'STATUS'] : ['REFERENCE / VEHICLE', 'CUSTOMER', 'PICKUP / RETURN', 'ESTIMATE', 'STATUS', 'ACTION']).forEach(text => header.append(el('th', '', text)));
+    (compact ? ['REQUEST', 'CUSTOMER', 'DATES', 'STATUS'] : ['REFERENCE / VEHICLE', 'CUSTOMER', 'PICKUP / RETURN', 'PRICING / DL', 'STATUS', 'ACTION']).forEach(text => header.append(el('th', '', text)));
     head.append(header); const body = el('tbody');
     bookings.forEach(booking => {
       const row = el('tr'); const reference = el('td'); reference.append(el('span', 'table-main', booking.booking_reference), el('span', 'table-sub', booking.car_name));
@@ -132,9 +142,21 @@
         statusCell.append(el('span', 'status-badge handed-over', 'Handed over'));
         if (!compact && booking.handover_completed_at) statusCell.append(el('span', 'table-sub', `At ${formatDate(booking.handover_completed_at)}`));
       }
-      row.append(reference, customer, dates); if (!compact) row.append(el('td', '', API.money(booking.rental_amount_estimate))); row.append(statusCell);
+      row.append(reference, customer, dates);
+      if (!compact) {
+        const pricingCell = el('td');
+        pricingCell.append(
+          el('span', 'table-main', `Rental ${API.money(booking.rental_amount_estimate)}`),
+          el('span', 'table-sub', `Deposit ${API.money(booking.security_deposit_snapshot)} (Refundable on return)`),
+          el('span', 'table-sub', `Total ${API.money(booking.final_total_snapshot)}`),
+          el('span', 'table-sub', booking.has_driving_licence ? `DL: ${booking.driving_licence_masked}` : 'DL: Not provided (Legacy)'),
+        );
+        row.append(pricingCell);
+      }
+      row.append(statusCell);
       if (!compact) {
         const actionCell = el('td'); const actions = el('div', 'row-actions'); const choices = transitions[booking.status] || [];
+        const detailButton = el('button', 'plain-button', 'Details / DL'); detailButton.type = 'button'; detailButton.addEventListener('click', () => openBookingDetail(booking)); actions.append(detailButton);
         const customerView = el('button', 'plain-button', 'Customer view'); customerView.type = 'button'; customerView.addEventListener('click', () => editCustomerView(booking)); actions.append(customerView);
         if (booking.status === 'confirmed' && !booking.handover_completed) {
           const handoverButton = el('button', 'plain-button', 'Handover OTP'); handoverButton.type = 'button'; handoverButton.addEventListener('click', () => openHandoverDialog(booking)); actions.append(handoverButton);
@@ -209,6 +231,69 @@
     setHandoverFeedback(booking.payment_status !== 'paid' ? 'Payment must be marked Paid in Customer view before handover OTP can be issued.' : '', booking.payment_status !== 'paid');
     $('#handover-dialog').hidden = false;
     $('#handover-verify-form').elements.code.focus();
+  }
+  function setDetailDlFeedback(message, isError = false) {
+    const node = $('#detail-dl-feedback');
+    node.textContent = message;
+    node.hidden = !message;
+    node.classList.toggle('error', isError);
+  }
+  function closeBookingDetail() {
+    $('#booking-detail-dialog').hidden = true;
+    state.detailBooking = null;
+    state.revealedDL = null;
+    $('#detail-dl-value').textContent = '—';
+    setDetailDlFeedback('');
+  }
+  function openBookingDetail(booking) {
+    state.detailBooking = booking;
+    state.revealedDL = null;
+    $('#booking-detail-title').textContent = `Booking details · ${booking.booking_reference}`;
+    $('#booking-detail-meta').textContent = `${booking.car_name} · ${booking.customer_name} · ${formatDate(booking.pickup_datetime)} → ${formatDate(booking.return_datetime)} · Payment: ${String(booking.payment_status || 'not_recorded').replaceAll('_', ' ')}`;
+    $('#detail-rental-amount').textContent = API.money(booking.rental_amount_estimate);
+    const parts = [];
+    if (booking.hourly_rate_snapshot) parts.push(`Hourly ₹${booking.hourly_rate_snapshot}`);
+    else parts.push(`Daily ₹${booking.daily_rate_snapshot}`);
+    if (Number(booking.extra_charges_snapshot || 0) > 0) parts.push(`Extra ${API.money(booking.extra_charges_snapshot)}`);
+    if (Number(booking.discount_snapshot || 0) > 0) parts.push(`Discount −${API.money(booking.discount_snapshot)}`);
+    $('#detail-rental-breakdown').textContent = parts.join(' · ');
+    $('#detail-security-deposit').textContent = API.money(booking.security_deposit_snapshot);
+    $('#detail-total-payable').textContent = API.money(booking.final_total_snapshot);
+    const revealBtn = $('#detail-dl-reveal');
+    if (booking.has_driving_licence && booking.driving_licence_masked) {
+      $('#detail-dl-value').textContent = booking.driving_licence_masked;
+      $('#detail-dl-note').textContent = 'Masked by default. Revealing records an audit event.';
+      revealBtn.hidden = false;
+      revealBtn.textContent = 'Reveal DL';
+    } else {
+      $('#detail-dl-value').textContent = 'Not provided';
+      $('#detail-dl-note').textContent = 'Legacy booking recorded before driving licence collection.';
+      revealBtn.hidden = true;
+    }
+    setDetailDlFeedback('');
+    $('#booking-detail-dialog').hidden = false;
+  }
+  async function toggleRevealDL() {
+    if (!state.detailBooking || !state.detailBooking.has_driving_licence) return;
+    if (state.revealedDL) {
+      state.revealedDL = null;
+      $('#detail-dl-value').textContent = state.detailBooking.driving_licence_masked;
+      $('#detail-dl-reveal').textContent = 'Reveal DL';
+      setDetailDlFeedback('');
+      return;
+    }
+    const button = $('#detail-dl-reveal'); button.disabled = true;
+    try {
+      const result = await API.request(`/api/admin/bookings/${state.detailBooking.id}/driving-licence/reveal`, { method: 'POST' });
+      state.revealedDL = result.driving_licence_number;
+      $('#detail-dl-value').textContent = result.driving_licence_number;
+      button.textContent = 'Hide DL';
+      setDetailDlFeedback('Full driving licence number shown. This reveal was recorded in the audit log.', false);
+    } catch (error) {
+      setDetailDlFeedback(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
   }
   async function sendHandoverOtp() {
     if (!state.handoverBooking) return;
@@ -538,6 +623,9 @@
   $('#handover-verify-form').addEventListener('submit', verifyHandoverOtp);
   $('#handover-cancel').addEventListener('click', () => { $('#handover-dialog').hidden = true; state.handoverBooking = null; });
   $('#handover-dialog').addEventListener('click', event => { if (event.target === event.currentTarget) { event.currentTarget.hidden = true; state.handoverBooking = null; } });
+  $('#detail-dl-reveal').addEventListener('click', toggleRevealDL);
+  $('#booking-detail-close').addEventListener('click', closeBookingDetail);
+  $('#booking-detail-dialog').addEventListener('click', event => { if (event.target === event.currentTarget) closeBookingDetail(); });
   $('#change-password-form').addEventListener('submit', async event => {
     event.preventDefault(); const form = event.currentTarget; if (!form.reportValidity()) return;
     const button = form.querySelector('[type="submit"]'); button.disabled = true;

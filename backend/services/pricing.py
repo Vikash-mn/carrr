@@ -47,7 +47,7 @@ def estimate_rental(car: Car, pickup: datetime, returns: datetime) -> tuple[Deci
     seconds = _elapsed_seconds(pickup, returns)
     hourly_rate, daily_rate = _validated_rates(car)
     hours = (seconds / Decimal(3600)).to_integral_value(rounding=ROUND_CEILING)
-    if hourly_rate is not None and seconds <= Decimal(86400):
+    if hourly_rate is not None and seconds < Decimal(86400):
         amount = (hourly_rate * hours).quantize(Decimal("0.01"))
         units = f"{hours} started hour(s)"
     else:
@@ -59,16 +59,31 @@ def estimate_rental(car: Car, pickup: datetime, returns: datetime) -> tuple[Deci
     return amount, units
 
 
-def price_snapshot(car: Car, pickup: datetime, returns: datetime, *, extra_charges: Decimal = Decimal("0"), discount: Decimal = Decimal("0")) -> dict:
+def price_snapshot(
+    car: Car,
+    pickup: datetime,
+    returns: datetime,
+    *,
+    extra_charges: Decimal = Decimal("0"),
+    discount: Decimal = Decimal("0"),
+    locked_deposit: Decimal | None = None,
+) -> dict:
     amount, units = estimate_rental(car, pickup, returns)
     duration_seconds = _elapsed_seconds(pickup, returns)
     duration_minutes = int((duration_seconds / Decimal(60)).to_integral_value(rounding=ROUND_CEILING))
-    uses_hourly = car.price_per_hour is not None and duration_seconds <= Decimal(86400)
+    uses_hourly = car.price_per_hour is not None and duration_seconds < Decimal(86400)
     extra_charges = extra_charges.quantize(Decimal("0.01"))
     discount = discount.quantize(Decimal("0.01"))
     if discount > amount + extra_charges:
         raise ValueError("Discount cannot exceed the rental amount and extra charges.")
-    deposit = (car.security_deposit or Decimal("0.00")).quantize(Decimal("0.01"))
+    if locked_deposit is not None:
+        deposit = Decimal(str(locked_deposit)).quantize(Decimal("0.01"))
+    else:
+        if car.security_deposit is None:
+            raise ValueError("Security deposit is not configured for this vehicle.")
+        deposit = Decimal(str(car.security_deposit)).quantize(Decimal("0.01"))
+    if not deposit.is_finite() or deposit < 0 or deposit > MAX_STORED_AMOUNT:
+        raise ValueError("Security deposit must be a finite, non-negative amount.")
     net_rental = (amount + extra_charges - discount).quantize(Decimal("0.01"))
     return {
         "rental_amount": net_rental,

@@ -2,6 +2,7 @@ from functools import lru_cache
 import re
 from urllib.parse import urlsplit
 
+from cryptography.fernet import Fernet
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,6 +13,7 @@ class Settings(BaseSettings):
     app_name: str = "Catrent"
     environment: str = "development"
     secret_key: str = ""
+    field_encryption_key: str = ""
     database_url: str = "sqlite:///./catrent.db"
     session_cookie_name: str = "catrent_admin_session"
     session_hours: int = Field(default=8, ge=1, le=168)
@@ -109,12 +111,26 @@ def get_settings() -> Settings:
         endpoint = urlsplit(settings.neon_s3_endpoint.strip())
         if endpoint.scheme not in {"https", "http"} or not endpoint.hostname or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
             raise RuntimeError("NEON_S3_ENDPOINT must be a valid http:// or https:// URL.")
+    field_key = settings.field_encryption_key.strip()
+    if field_key:
+        try:
+            Fernet(field_key.encode("ascii"))
+        except (ValueError, TypeError, UnicodeEncodeError) as exc:
+            raise RuntimeError(
+                'FIELD_ENCRYPTION_KEY must be a valid Fernet key (generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").'
+            ) from exc
     if settings.environment.lower() == "production":
         if settings.secret_key in {
             "",
             "replace-this-with-a-long-random-secret-before-deployment",
         } or len(settings.secret_key) < 32:
             raise RuntimeError("Set SECRET_KEY to a unique value in production.")
+        if not field_key:
+            raise RuntimeError(
+                'Set FIELD_ENCRYPTION_KEY to a valid Fernet key in production (generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").'
+            )
+        if field_key == settings.secret_key:
+            raise RuntimeError("FIELD_ENCRYPTION_KEY must be separate from SECRET_KEY in production.")
         if not settings.secure_cookies:
             raise RuntimeError("Set SECURE_COOKIES=true in production.")
         if not settings.session_cookie_name.startswith("__Host-"):

@@ -27,6 +27,11 @@ _SENSITIVE_METADATA_KEYS = frozenset({
     "access_key",
     "secret_access_key",
     "captcha_token",
+    "driving_licence",
+    "driving_licence_number",
+    "driving_licence_encrypted",
+    "dl_number",
+    "licence_number",
 })
 
 

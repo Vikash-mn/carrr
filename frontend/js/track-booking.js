@@ -20,10 +20,14 @@
     }).format(new Date(value));
   }
 
-  function addDetail(list, label, value) {
+  function addDetail(list, label, value, note = '') {
     const item = document.createElement('div');
     const term = document.createElement('dt'); term.textContent = label;
     const description = document.createElement('dd'); description.textContent = value || '—';
+    if (note) {
+      const sub = document.createElement('small'); sub.className = 'tracking-note'; sub.textContent = note;
+      description.append(sub);
+    }
     item.append(term, description); list.append(item);
   }
 
@@ -57,7 +61,14 @@
       addDetail(details, 'Vehicle handover', 'Pending pickup OTP verification');
     }
     addDetail(details, 'Payment status · manually updated', String(booking.payment_status || 'not_recorded').replaceAll('_', ' '));
-    addDetail(details, 'Total booking amount', API.money(booking.total_amount));
+    const rentalDisplay = booking.rental_amount !== null && booking.rental_amount !== undefined ? API.money(booking.rental_amount) : API.money(booking.total_amount);
+    const adjustmentParts = [];
+    if (Number(booking.extra_charges || 0) > 0) adjustmentParts.push(`Includes extra charges ${API.money(booking.extra_charges)}`);
+    if (Number(booking.discount || 0) > 0) adjustmentParts.push(`Includes discount ${API.money(booking.discount)}`);
+    addDetail(details, 'Rental amount', rentalDisplay, adjustmentParts.join(' · '));
+    const depositDisplay = booking.security_deposit !== null && booking.security_deposit !== undefined ? API.money(booking.security_deposit) : '—';
+    addDetail(details, 'Security deposit', depositDisplay, 'Refundable after returning the car to the owner.');
+    addDetail(details, 'Total payable amount', API.money(booking.total_amount));
     addDetail(details, 'Last updated', formatDate(booking.updated_at));
     resultPanel.append(details);
 

@@ -33,6 +33,7 @@ def _escape_like(value: str) -> str:
 
 def public_car(car: Car, availability=None) -> CarPublic:
     payload = CarPublic.model_validate(car)
+    payload.security_deposit_configured = car.security_deposit is not None
     sorted_images = sorted(car.images, key=lambda image: (not image.is_primary, image.display_order))
     payload.images = [
         CarImageOut(
@@ -210,4 +211,16 @@ def quote(public_id: UUID, pickup_at: datetime, return_at: datetime, db: Session
         amount, units = estimate_rental(car, pickup_at, return_at)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return QuoteOut(car_public_id=UUID(car.public_id), pickup_datetime=as_utc(pickup_at), return_datetime=as_utc(return_at), rental_amount_estimate=amount, security_deposit=car.security_deposit, estimated_billing_units=units)
+    deposit_configured = car.security_deposit is not None
+    deposit = car.security_deposit.quantize(Decimal("0.01")) if deposit_configured else None
+    total_payable = (amount + deposit).quantize(Decimal("0.01")) if deposit is not None else None
+    return QuoteOut(
+        car_public_id=UUID(car.public_id),
+        pickup_datetime=as_utc(pickup_at),
+        return_datetime=as_utc(return_at),
+        rental_amount_estimate=amount,
+        security_deposit=deposit,
+        security_deposit_configured=deposit_configured,
+        total_payable_estimate=total_payable,
+        estimated_billing_units=units,
+    )

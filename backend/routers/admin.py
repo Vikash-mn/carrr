@@ -7,6 +7,7 @@ import warnings
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -52,6 +53,7 @@ from backend.security import (
 )
 from backend.services.audit import record_audit_event
 from backend.services.availability import as_utc, unavailable_overlaps
+from backend.services.field_encryption import FieldEncryptionError, decrypt_driving_licence
 from backend.services.handover import HandoverError, send_handover_otp, verify_handover_otp
 from backend.services.notifications import queue_notification
 from backend.services.object_storage import (
@@ -141,6 +143,7 @@ def _delete_legacy_local_images(paths: list[str]) -> None:
 def admin_car(car: Car) -> dict:
     public = CarPublic.model_validate(car).model_dump(mode="json")
     public["id"] = car.id
+    public["security_deposit_configured"] = car.security_deposit is not None
     sorted_images = sorted(car.images, key=lambda item: item.display_order)
     public["images"] = [
         {"id": image.id, "image_path": resolve_image_url(image.image_path), "is_primary": image.is_primary, "display_order": image.display_order}
@@ -496,6 +499,8 @@ def booking_out(item: Booking) -> BookingAdminOut:
         rental_duration_minutes=item.rental_duration_minutes, extra_charges_snapshot=item.extra_charges_snapshot,
         discount_snapshot=item.discount_snapshot, security_deposit_snapshot=item.security_deposit_snapshot,
         final_total_snapshot=item.final_total_snapshot,
+        has_driving_licence=bool(item.driving_licence_encrypted),
+        driving_licence_masked=item.driving_licence_masked,
     )
 
 
@@ -839,6 +844,9 @@ def update_booking_status(booking_id: int, payload: BookingStatusUpdate, request
         if not locked_car or not locked_car.is_active or not locked_car.is_available or locked_car.maintenance_status != "operational":
             db.rollback()
             raise HTTPException(409, "This vehicle is currently inactive or unavailable.")
+        if locked_car.security_deposit is None:
+            db.rollback()
+            raise HTTPException(409, "Configure this vehicle's security deposit before confirming or holding a booking.")
         if unavailable_overlaps(db, booking.car_id, booking.pickup_datetime, booking.return_datetime, exclude_booking_id=booking.id):
             db.rollback()
             raise HTTPException(409, "Another reservation or availability block overlaps these dates.")
@@ -979,6 +987,52 @@ def revoke_booking_status_access(booking_id: int, request: Request, admin: Admin
     return Response(status_code=204)
 
 
+@router.post("/bookings/{booking_id}/driving-licence/reveal")
+def reveal_booking_driving_licence(
+    booking_id: int,
+    request: Request,
+    admin: Admin = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    booking = db.get(Booking, booking_id)
+    if not booking:
+        raise HTTPException(404, "Booking not found.")
+    if not booking.driving_licence_encrypted:
+        raise HTTPException(404, "No driving licence number is recorded for this booking.")
+    try:
+        plaintext = decrypt_driving_licence(booking.driving_licence_encrypted)
+    except FieldEncryptionError as exc:
+        logger.warning(
+            "Driving licence decryption unavailable for booking_id=%s (%s)",
+            booking_id,
+            type(exc).__name__,
+        )
+        raise HTTPException(503, str(exc)) from exc
+    record_audit_event(
+        db,
+        admin=admin,
+        action="booking_driving_licence_reveal",
+        outcome="success",
+        target_type="booking",
+        target_id=booking.id,
+        ip_address=extract_client_ip(request),
+        metadata={
+            "booking_reference": booking.booking_reference,
+            "masked_value": booking.driving_licence_masked,
+        },
+    )
+    db.commit()
+    return JSONResponse(
+        content={
+            "booking_id": booking.id,
+            "booking_reference": booking.booking_reference,
+            "driving_licence_number": plaintext,
+            "driving_licence_masked": booking.driving_licence_masked,
+        },
+        headers={"Cache-Control": "no-store", "Pragma": "no-store"},
+    )
+
+
 @router.patch("/bookings/{booking_id}/details")
 def modify_booking(booking_id: int, payload: BookingModify, request: Request, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
     if db.bind and db.bind.dialect.name == "sqlite":
@@ -1003,7 +1057,14 @@ def modify_booking(booking_id: int, payload: BookingModify, request: Request, ad
         db.rollback()
         raise HTTPException(409, "This vehicle is unavailable.")
     try:
-        snapshot = price_snapshot(booking.car, pickup, returns, extra_charges=payload.extra_charges, discount=payload.discount)
+        snapshot = price_snapshot(
+            booking.car,
+            pickup,
+            returns,
+            extra_charges=payload.extra_charges,
+            discount=payload.discount,
+            locked_deposit=booking.security_deposit_snapshot,
+        )
     except ValueError as exc:
         db.rollback()
         raise HTTPException(422, str(exc)) from exc

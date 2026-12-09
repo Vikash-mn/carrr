@@ -47,7 +47,10 @@
                             required maxlength="120"></label><label>Phone number<input name="phone" type="tel"
                             autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210"
                             maxlength="30"></label><label>Email address <small>Required for booking verification</small><input name="email" type="email" required
-                            autocomplete="email" maxlength="254" placeholder="name@gmail.com"></label><label class="span-2">Pickup location<input
+                            autocomplete="email" maxlength="254" placeholder="name@gmail.com"></label><label class="span-2">Driving Licence Number <small>Required · Indian RTO format (8–25 characters)</small><input
+                            name="driving_licence_number" type="text" required minlength="8" maxlength="25"
+                            autocomplete="off" spellcheck="false" autocapitalize="characters"
+                            placeholder="e.g. MH12 20180012345 or DL-0420110149646"><small class="field-privacy-note">Stored encrypted and masked for authorised team handover verification. Never shown in public booking tracking.</small></label><label class="span-2">Pickup location<input
                             name="pickup_location" required maxlength="240"
                             placeholder="City or pickup area"></label><label>Pickup date &amp; time<input
                             name="pickup_datetime" type="datetime-local" required></label><label>Return date &amp;
@@ -55,9 +58,14 @@
                         class="span-2">Note to the team <small>Optional</small><textarea name="message" rows="3"
                             maxlength="2000" placeholder="Anything we should know about your trip?"></textarea></label>
                 </div>
-                <div id="quote-box" class="quote-box"><span>Rental estimate</span><strong>Enter your dates to
-                        calculate</strong><small>Estimate only. Deposit and final charges are confirmed by the
-                        team.</small></div>
+                <div id="quote-box" class="quote-box">
+                    <div class="quote-split">
+                        <div class="quote-metric"><span>Rental Amount</span><strong>Enter your dates</strong></div>
+                        <div class="quote-metric quote-deposit"><span>Security Deposit</span><strong>—</strong><small class="deposit-refund-note">Refundable after returning the car to the owner.</small></div>
+                    </div>
+                    <div class="quote-total-row"><span>Total Payable</span><strong>—</strong></div>
+                    <small>Estimate only. Charges and availability are confirmed by the team.</small>
+                </div>
                 <p id="booking-error" class="form-error" role="alert" hidden></p><button class="button form-submit"
                     type="submit">Submit booking request <span>→</span></button>
                 <p class="form-footnote">Your request stays pending until the team confirms it.</p>

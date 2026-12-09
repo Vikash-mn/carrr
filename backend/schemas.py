@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from backend.contact_normalization import normalize_email, normalize_phone
+from backend.services.field_encryption import normalize_driving_licence
 
 
 class CarFields(BaseModel):
@@ -81,6 +82,7 @@ class CarPublic(BaseModel):
     price_per_hour: Decimal | None
     price_per_day: Decimal
     security_deposit: Decimal | None
+    security_deposit_configured: bool = False
     extra_kilometer_charge: Decimal | None
     fuel_type: str | None
     transmission: str | None
@@ -112,6 +114,7 @@ class BookingCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=120)
     phone: str = Field(min_length=9, max_length=30)
     email: EmailStr
+    driving_licence_number: str = Field(max_length=64)
     pickup_location: str = Field(min_length=2, max_length=240)
     pickup_datetime: AwareDatetime
     return_datetime: AwareDatetime
@@ -124,6 +127,11 @@ class BookingCreate(BaseModel):
         if not normalized:
             raise ValueError("Enter an international phone number with its country code.")
         return normalized
+
+    @field_validator("driving_licence_number")
+    @classmethod
+    def validate_driving_licence(cls, value: str) -> str:
+        return normalize_driving_licence(value)
 
     @field_validator("email", mode="before")
     @classmethod
@@ -191,6 +199,8 @@ class BookingOut(BaseModel):
     pickup_datetime: datetime
     return_datetime: datetime
     rental_amount_estimate: Decimal
+    security_deposit_snapshot: Decimal = Decimal("0.00")
+    final_total_snapshot: Decimal = Decimal("0.00")
     status: str
     created_at: datetime
     public_access_expires_at: datetime
@@ -280,6 +290,8 @@ class BookingAdminOut(BaseModel):
     discount_snapshot: Decimal
     security_deposit_snapshot: Decimal
     final_total_snapshot: Decimal
+    has_driving_licence: bool = False
+    driving_licence_masked: str | None = None
 
 
 class AvailabilityBlockIn(BaseModel):
@@ -391,4 +403,6 @@ class QuoteOut(BaseModel):
     return_datetime: datetime
     rental_amount_estimate: Decimal
     security_deposit: Decimal | None
+    security_deposit_configured: bool = False
+    total_payable_estimate: Decimal | None = None
     estimated_billing_units: str

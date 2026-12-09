@@ -72,6 +72,7 @@
                     </div><button class="plain-button" id="close-car-editor">Close ×</button>
                 </div>
                 <form id="car-form">
+                    <p id="car-deposit-warning" class="admin-warning-banner" hidden>Security deposit is not configured. Customers cannot book or confirm this vehicle until an INR amount is saved (enter 0 for an explicit ₹0.00 no-deposit policy).</p>
                     <div class="admin-form-grid" id="car-fields"></div>
                     <div class="editor-actions"><button class="button" type="submit">Save vehicle
                             <span>→</span></button><button class="plain-button" id="cancel-car-edit"
@@ -258,6 +259,41 @@
                 <p id="handover-dialog-feedback" class="handover-dialog-feedback" hidden></p>
                 <div><button id="handover-cancel" class="plain-button" type="button">Close</button><button class="button" type="submit">Verify &amp; hand over</button></div>
             </form>
+        </div>
+    </div>
+    <div id="booking-detail-dialog" class="confirm-overlay" hidden>
+        <div class="confirm-card admin-booking-detail-card" role="dialog" aria-modal="true" aria-labelledby="booking-detail-title">
+            <p class="eyebrow">BOOKING SUMMARY</p>
+            <h2 id="booking-detail-title">Booking details</h2>
+            <p id="booking-detail-meta" class="table-sub"></p>
+            <div class="admin-pricing-split">
+                <div class="admin-pricing-metric">
+                    <span>Rental Amount</span>
+                    <strong id="detail-rental-amount">—</strong>
+                    <small id="detail-rental-breakdown"></small>
+                </div>
+                <div class="admin-pricing-metric">
+                    <span>Security Deposit</span>
+                    <strong id="detail-security-deposit">—</strong>
+                    <small>Refundable after returning the car to the owner.</small>
+                </div>
+            </div>
+            <div class="admin-total-payable-row">
+                <span>Total Payable</span>
+                <strong id="detail-total-payable">—</strong>
+            </div>
+            <div class="admin-dl-box">
+                <div class="admin-dl-copy">
+                    <span class="eyebrow">CUSTOMER DRIVING LICENCE NUMBER</span>
+                    <strong id="detail-dl-value" class="admin-dl-value">—</strong>
+                    <small id="detail-dl-note"></small>
+                </div>
+                <button id="detail-dl-reveal" class="plain-button" type="button" hidden>Reveal DL</button>
+            </div>
+            <p id="detail-dl-feedback" class="handover-dialog-feedback" hidden></p>
+            <div class="editor-actions">
+                <button id="booking-detail-close" class="button" type="button">Close</button>
+            </div>
         </div>
     </div>
 </body>

@@ -1161,8 +1161,25 @@ p {
 .handover-dialog-feedback.error { color: #a11e2b }
 .status-badge.handed-over { background: #e8f5ee; color: #166a47; margin-left: 6px }
 .audit-filters { margin-bottom: 14px }
+.admin-warning-banner { margin: 0 0 14px; padding: 10px 12px; background: #fff5e5; border-left: 3px solid #b4690e; color: #7a4405; font-size: 11px }
+.admin-warning-badge { display: inline-block; margin-top: 6px; padding: 3px 8px; background: #fff0f1; color: #a11e2b; font-size: 10px; font-weight: 700 }
+.admin-booking-detail-card { width: min(100%, 540px); display: grid; gap: 12px }
+.admin-pricing-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.admin-pricing-metric { display: grid; gap: 4px; padding: 11px; background: #f7f8f6; border: 1px solid #e2e3e3 }
+.admin-pricing-metric span { font-size: 10px; color: #677073; text-transform: uppercase }
+.admin-pricing-metric strong { font-size: 18px; color: #15191e }
+.admin-pricing-metric small { font-size: 10px; color: #566064; line-height: 1.35 }
+.admin-total-payable-row { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; background: #eef1ee; border: 1px solid #d8ddda }
+.admin-total-payable-row span { font-size: 11px; font-weight: 700; color: #394042 }
+.admin-total-payable-row strong { font-size: 18px; color: #15191e }
+.admin-dl-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: #f7f8f6; border: 1px solid #d8ddda }
+.admin-dl-copy { display: grid; gap: 4px }
+.admin-dl-value { font-family: monospace; font-size: 15px; letter-spacing: .06em; color: #15191e; overflow-wrap: anywhere }
+.admin-dl-copy small { font-size: 10px; color: #566064 }
 
 @media(max-width:760px) {
     .calendar-filters { grid-template-columns: 1fr 1fr }
     .availability-block-row, .notification-row { align-items: flex-start; flex-direction: column }
+    .admin-pricing-split { grid-template-columns: 1fr }
+    .admin-dl-box { flex-direction: column; align-items: flex-start }
 }

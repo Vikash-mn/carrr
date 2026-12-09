@@ -184,6 +184,15 @@
     overflow-wrap: anywhere;
 }
 
+.tracking-note {
+    display: block;
+    margin-top: 4px;
+    color: #555c5e;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
 .tracking-timeline {
     display: grid;
     gap: 0;

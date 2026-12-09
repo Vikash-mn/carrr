@@ -40,7 +40,10 @@
       const details = document.createElement('div'); details.className = 'detail-quick-specs';
       [[car.transmission, 'TRANSMISSION'], [car.fuel_type, 'FUEL'], [car.seating_capacity ? `${car.seating_capacity} seats` : '', 'CAPACITY']].filter(item => item[0]).forEach(([value, label]) => { const item = document.createElement('span'); item.innerHTML = `<small>${API.escapeHTML(label)}</small><b>${API.escapeHTML(value)}</b>`; details.append(item); });
       const book = document.createElement('a'); book.className = 'button'; book.href = '#detail-booking'; book.textContent = 'Check dates ↓';
-      const deposit = document.createElement('small'); deposit.className = 'detail-deposit'; deposit.textContent = car.security_deposit ? `Security deposit: ${API.money(car.security_deposit)} (shown separately from the estimate)` : 'Rental estimate excludes any charges confirmed by the team.';
+      const deposit = document.createElement('small'); deposit.className = 'detail-deposit';
+      deposit.textContent = car.security_deposit_configured
+        ? `Security Deposit: ${API.money(car.security_deposit)} · Refundable after returning the car to the owner.`
+        : 'Security deposit is not configured for this vehicle yet — booking unavailable.';
       info.append(cat, title, subtitle, price);
       if (car.description) info.append(description);
       info.append(details, book, deposit); top.append(media, info); root.append(top);
@@ -68,9 +71,17 @@
         const query = new URLSearchParams({ pickup_at: API.isoInTimezone(pickupInput.value), return_at: API.isoInTimezone(returnInput.value) });
         try {
           const [quote, checkedCar] = await Promise.all([API.request(`/api/cars/${encodeURIComponent(car.public_id)}/quote?${query}`), API.request(`/api/cars/${encodeURIComponent(car.public_id)}?${query}`)]);
-          quoteSummary.innerHTML = `<span>Estimated rental · ${API.escapeHTML(quote.estimated_billing_units)}</span><strong>${API.escapeHTML(API.money(quote.rental_amount_estimate))}</strong><small>${quote.security_deposit ? `Security deposit ${API.escapeHTML(API.money(quote.security_deposit))} shown separately` : 'Estimate excludes charges confirmed by the team.'}</small>`;
-          if (checkedCar.available_for_dates) { dateStatus.textContent = 'This vehicle is available for your selected dates. Your request still needs team confirmation.'; submit.disabled = false; }
-          else {
+          const depositText = quote.security_deposit_configured ? API.money(quote.security_deposit) : 'Not configured';
+          const totalText = quote.total_payable_estimate !== null && quote.total_payable_estimate !== undefined
+            ? API.money(quote.total_payable_estimate)
+            : 'Unavailable';
+          quoteSummary.innerHTML = `<div class="quote-split"><div class="quote-metric"><span>Rental Amount · ${API.escapeHTML(quote.estimated_billing_units)}</span><strong>${API.escapeHTML(API.money(quote.rental_amount_estimate))}</strong></div><div class="quote-metric quote-deposit"><span>Security Deposit</span><strong>${API.escapeHTML(depositText)}</strong><small class="deposit-refund-note">Refundable after returning the car to the owner.</small></div></div><div class="quote-total-row"><span>Total Payable</span><strong>${API.escapeHTML(totalText)}</strong></div>`;
+          if (!quote.security_deposit_configured) {
+            dateStatus.textContent = 'This vehicle cannot be booked yet because its security deposit is not configured.';
+          } else if (checkedCar.available_for_dates) {
+            dateStatus.textContent = 'This vehicle is available for your selected dates. Your request still needs team confirmation.';
+            submit.disabled = false;
+          } else {
             const next = checkedCar.next_available_at || checkedCar.expected_return_at;
             const nextLabel = next ? ` Next available: ${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: window.businessTimezone || 'Asia/Kolkata' }).format(new Date(next))}.` : '';
             dateStatus.textContent = `This vehicle is unavailable for those dates.${nextLabel} Try another time.`;

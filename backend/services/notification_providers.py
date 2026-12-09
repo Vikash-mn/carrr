@@ -202,7 +202,9 @@ def render_booking_email(payload: dict[str, object]) -> tuple[str, str, str]:
     location = str(payload.get("pickup_location") or "")
     status = str(payload.get("status") or "pending").replace("_", " ").title()
     payment_status = str(payload.get("payment_status") or "not_recorded").replace("_", " ").title()
-    total = str(payload.get("total_amount") or "")
+    rental_amount = str(payload.get("rental_amount") or "").strip()
+    security_deposit = str(payload.get("security_deposit") or "").strip()
+    total = str(payload.get("total_amount") or "").strip()
     remarks = str(payload.get("customer_safe_remarks") or "")
     support_phone = str(payload.get("support_phone") or "")
     support_email = str(payload.get("support_email") or "")
@@ -235,8 +237,15 @@ def render_booking_email(payload: dict[str, object]) -> tuple[str, str, str]:
         f"Status: {status}",
         f"Payment status (manually maintained): {payment_status}",
     ])
+    if rental_amount:
+        plain_lines.append(f"Rental amount: ₹{rental_amount}")
+    if security_deposit:
+        plain_lines.append(
+            f"Security deposit: ₹{security_deposit} (Refundable after returning the car to the owner.)"
+        )
     if total:
-        plain_lines.append(f"Estimated total: ₹{total}")
+        total_label = "Total payable" if (rental_amount or security_deposit) else "Estimated total"
+        plain_lines.append(f"{total_label}: ₹{total}")
     if remarks:
         plain_lines.append(f"Update from Catrent: {remarks}")
     if tracking_url:
@@ -256,8 +265,15 @@ def render_booking_email(payload: dict[str, object]) -> tuple[str, str, str]:
         ("Booking status", status),
         ("Payment status", payment_status),
     ]
+    if rental_amount:
+        rows.append(("Rental amount", f"₹{rental_amount}"))
+    if security_deposit:
+        rows.append(
+            ("Security deposit", f"₹{security_deposit} — Refundable after returning the car to the owner.")
+        )
     if total:
-        rows.append(("Estimated total", f"₹{total}"))
+        total_label = "Total payable" if (rental_amount or security_deposit) else "Estimated total"
+        rows.append((total_label, f"₹{total}"))
     table_rows = "".join(
         f'<tr><th style="padding:10px;text-align:left;color:#667085;border-bottom:1px solid #e6e8eb">{safe(label)}</th>'
         f'<td style="padding:10px;text-align:right;color:#15191e;border-bottom:1px solid #e6e8eb">{safe(value)}</td></tr>'

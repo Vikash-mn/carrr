@@ -1,5 +1,6 @@
-import secrets
 from datetime import datetime, timedelta, timezone
+import logging
+import secrets
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -19,10 +20,12 @@ from backend.services.booking_tracking import (
     request_tracking_otp,
     verify_tracking_otp,
 )
+from backend.services.field_encryption import FieldEncryptionError, encrypt_driving_licence
 from backend.services.notifications import queue_notification
 from backend.services.pricing import price_snapshot
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
+logger = logging.getLogger("catrent.bookings")
 
 
 def new_reference() -> str:
@@ -58,6 +61,12 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
     if not car:
         db.rollback()
         raise HTTPException(404, "Vehicle not found or inactive.")
+    if car.security_deposit is None:
+        db.rollback()
+        raise HTTPException(
+            409,
+            "This vehicle's security deposit is not configured yet and cannot be booked at the moment.",
+        )
     if not car_available(db, car, pickup, returns):
         db.rollback()
         raise HTTPException(409, "This vehicle is not available for those dates.")
@@ -66,6 +75,15 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
     except ValueError as exc:
         db.rollback()
         raise HTTPException(422, str(exc)) from exc
+    try:
+        dl_encrypted, dl_masked = encrypt_driving_licence(payload.driving_licence_number)
+    except FieldEncryptionError as exc:
+        logger.warning("Booking blocked: driving licence field encryption unavailable (%s)", type(exc).__name__)
+        db.rollback()
+        raise HTTPException(
+            503,
+            "Booking submission is temporarily unavailable because field encryption is not configured.",
+        ) from exc
     now = datetime.now(timezone.utc)
     booking = Booking(
         booking_reference=new_reference(), car=car,
@@ -78,6 +96,7 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
         rental_duration_minutes=snapshot["rental_duration_minutes"],
         extra_charges_snapshot=snapshot["extra_charges_snapshot"], discount_snapshot=snapshot["discount_snapshot"],
         security_deposit_snapshot=snapshot["security_deposit_snapshot"], final_total_snapshot=snapshot["final_total_snapshot"],
+        driving_licence_encrypted=dl_encrypted, driving_licence_masked=dl_masked,
         message=payload.message.strip() if payload.message else None,
     )
     try:
@@ -98,7 +117,10 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
     return BookingOut(
         booking_reference=booking.booking_reference, car_public_id=UUID(car.public_id), car_name=car.name,
         pickup_datetime=as_utc(booking.pickup_datetime), return_datetime=as_utc(booking.return_datetime),
-        rental_amount_estimate=booking.rental_amount_estimate, status=booking.status,
+        rental_amount_estimate=booking.rental_amount_estimate,
+        security_deposit_snapshot=booking.security_deposit_snapshot,
+        final_total_snapshot=booking.final_total_snapshot,
+        status=booking.status,
         created_at=as_utc(booking.created_at), public_access_expires_at=as_utc(booking.public_access_expires_at),
     )
 
