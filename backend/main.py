@@ -27,7 +27,7 @@ from backend.database import Base, engine
 from backend.database import get_db
 from backend.models import Car, SiteSettings
 from backend.routers import admin, bookings, cars
-from backend.services.audit import reset_correlation_id, set_correlation_id
+from backend.services.audit import get_correlation_id, reset_correlation_id, set_correlation_id
 from backend.services.notifications import apply_webhook_statuses, verify_webhook_signature
 from backend.services.object_storage import (
     ObjectStorageError,
@@ -555,7 +555,13 @@ async def database_unavailable_handler(request: Request, exc: OperationalError):
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error_handler(request: Request, exc: SQLAlchemyError):
-    logging.getLogger("catrent").error("Database request failed (%s)", type(exc).__name__)
+    logging.getLogger("catrent").error(
+        "Database request failed (%s) method=%s path=%s request_id=%s",
+        type(exc).__name__,
+        request.method,
+        request.url.path,
+        get_correlation_id() or "-",
+    )
     return JSONResponse(
         status_code=503,
         content={"detail": "The data service could not complete the request. Please retry shortly."},

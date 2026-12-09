@@ -6,7 +6,7 @@ import math
 import secrets
 
 from sqlalchemy import func, select, text, update
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from backend.config import get_settings
 from backend.contact_normalization import normalize_email
@@ -102,7 +102,7 @@ def send_handover_otp(
 
     booking = db.scalar(
         select(Booking)
-        .options(joinedload(Booking.car).joinedload(Car.images))
+        .options(selectinload(Booking.car).selectinload(Car.images))
         .where(Booking.id == booking_id)
         .with_for_update()
     )
@@ -175,7 +175,7 @@ def send_handover_otp(
     latest = db.scalar(
         select(BookingHandoverChallenge)
         .where(BookingHandoverChallenge.booking_id == booking.id)
-        .order_by(BookingHandoverChallenge.created_at.desc(), BookingHandoverChallenge.id.desc())
+        .order_by(BookingHandoverChallenge.id.desc())
         .with_for_update()
     )
     if latest is not None:
@@ -346,7 +346,7 @@ def verify_handover_otp(
 
     booking = db.scalar(
         select(Booking)
-        .options(joinedload(Booking.car).joinedload(Car.images))
+        .options(selectinload(Booking.car).selectinload(Car.images))
         .where(Booking.id == booking_id)
         .with_for_update()
     )
@@ -377,7 +377,7 @@ def verify_handover_otp(
     challenge = db.scalar(
         select(BookingHandoverChallenge)
         .where(BookingHandoverChallenge.booking_id == booking.id)
-        .order_by(BookingHandoverChallenge.created_at.desc(), BookingHandoverChallenge.id.desc())
+        .order_by(BookingHandoverChallenge.id.desc())
         .with_for_update()
     )
     if challenge is None:

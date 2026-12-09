@@ -293,7 +293,8 @@ def change_password(
         ip_address=remote_ip,
     )
     create_session(db, admin, response)
-    return Response(status_code=204)
+    response.status_code = 204
+    return response
 
 
 @router.get("/admins")
@@ -816,7 +817,7 @@ def admin_bookings(status_filter: str | None = Query(default=None, alias="status
 def update_booking_status(booking_id: int, payload: BookingStatusUpdate, request: Request, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
     if db.bind and db.bind.dialect.name == "sqlite":
         db.execute(text("BEGIN IMMEDIATE"))
-    booking = db.scalar(select(Booking).options(joinedload(Booking.car).joinedload(Car.images)).where(Booking.id == booking_id).with_for_update())
+    booking = db.scalar(select(Booking).options(selectinload(Booking.car).selectinload(Car.images)).where(Booking.id == booking_id).with_for_update())
     if not booking:
         db.rollback()
         raise HTTPException(404, "Booking not found.")
@@ -872,7 +873,11 @@ def update_booking_status(booking_id: int, payload: BookingStatusUpdate, request
         ip_address=extract_client_ip(request),
         metadata={"booking_reference": booking.booking_reference, "previous_status": previous, "new_status": target},
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     return booking_out(booking)
 
 
@@ -978,7 +983,7 @@ def revoke_booking_status_access(booking_id: int, request: Request, admin: Admin
 def modify_booking(booking_id: int, payload: BookingModify, request: Request, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
     if db.bind and db.bind.dialect.name == "sqlite":
         db.execute(text("BEGIN IMMEDIATE"))
-    booking = db.scalar(select(Booking).options(joinedload(Booking.car)).where(Booking.id == booking_id).with_for_update())
+    booking = db.scalar(select(Booking).options(selectinload(Booking.car).selectinload(Car.images)).where(Booking.id == booking_id).with_for_update())
     if not booking:
         db.rollback()
         raise HTTPException(404, "Booking not found.")
@@ -1025,7 +1030,11 @@ def modify_booking(booking_id: int, payload: BookingModify, request: Request, ad
         ip_address=extract_client_ip(request),
         metadata={"booking_reference": booking.booking_reference, "final_total": str(booking.final_total_snapshot)},
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     return booking_out(booking)
 
 
