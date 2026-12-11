@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111315">
+    <title>Request a booking</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script defer src="/js/api.js"></script>
+    <script defer src="/js/main.js"></script>
+    <script defer src="/js/booking.js"></script>
+    <link rel="stylesheet" href="/css/responsive.css">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+</head>
+
+<body>
+    <header class="site-header"><a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="17" />
+                    <circle cx="20" cy="20" r="8" />
+                    <path d="M20 3v9m0 16v9M3 20h9m16 0h9" />
+                </svg></span><span data-brand>SELF DRIVE</span></a><button class="menu-toggle"
+            aria-label="Open navigation" aria-expanded="false">☰</button>
+        <nav class="site-nav" aria-label="Main navigation"><a class="ignition-home" href="/"
+                aria-label="Home"><span>⌂</span><small>HOME</small></a><a href="/cars.html">Explore cars</a><a
+                href="/#how-it-works">How it works</a><a href="/about.html">About</a><a href="/contact.html">Contact</a>
+        </nav>
+    </header>
+    <main class="booking-page">
+        <section class="page-hero compact">
+            <p class="eyebrow eyebrow-dark">BOOKING REQUEST / 02</p>
+            <h1>Plan your <em>drive.</em></h1>
+            <p>Send your request. The team will confirm availability before your reservation is final.</p>
+        </section>
+        <div class="booking-layout">
+            <section id="booking-car" class="booking-car-card">
+                <div class="loading-state"><span class="loader"></span>Loading selected car</div>
+            </section>
+            <form id="booking-form" class="booking-form">
+                <div class="form-heading">
+                    <div>
+                        <p class="eyebrow eyebrow-dark">YOUR DETAILS</p>
+                        <h2>Request this vehicle</h2>
+                    </div><span class="form-step">01 / 01</span>
+                </div>
+                <div class="form-grid"><label class="span-2">Full name<input name="customer_name" autocomplete="name"
+                            required maxlength="120"></label><label>Phone number<input name="phone" type="tel"
+                            autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210"
+                            maxlength="30"></label><label>Email address <small>Required for booking verification</small><input name="email" type="email" required
+                            autocomplete="email" maxlength="254" placeholder="name@gmail.com"></label><label class="span-2">Driving Licence Number <small>Required · Indian RTO format (8–25 characters)</small><input
+                            name="driving_licence_number" type="text" required minlength="8" maxlength="25"
+                            autocomplete="off" spellcheck="false" autocapitalize="characters"
+                            placeholder="e.g. MH12 20180012345 or DL-0420110149646"><small class="field-privacy-note">Stored encrypted and masked for authorised team handover verification. Never shown in public booking tracking.</small></label><label class="span-2">Pickup location<input
+                            name="pickup_location" required maxlength="240"
+                            placeholder="City or pickup area"></label><label>Pickup date &amp; time<input
+                            name="pickup_datetime" type="datetime-local" required></label><label>Return date &amp;
+                        time<input name="return_datetime" type="datetime-local" required></label><label
+                        class="span-2">Note to the team <small>Optional</small><textarea name="message" rows="3"
+                            maxlength="2000" placeholder="Anything we should know about your trip?"></textarea></label>
+                </div>
+                <div id="quote-box" class="quote-box">
+                    <div class="quote-split">
+                        <div class="quote-metric"><span>Rental Amount</span><strong>Enter your dates</strong></div>
+                        <div class="quote-metric quote-deposit"><span>Security Deposit</span><strong>—</strong><small class="deposit-refund-note">Refundable after returning the car to the owner.</small></div>
+                    </div>
+                    <div class="quote-total-row"><span>Total Payable</span><strong>—</strong></div>
+                    <small>Estimate only. Charges and availability are confirmed by the team.</small>
+                </div>
+                <p id="booking-error" class="form-error" role="alert" hidden></p><button class="button form-submit"
+                    type="submit">Submit booking request <span>→</span></button>
+                <p class="form-footnote">Your request stays pending until the team confirms it.</p>
+            </form>
+        </div>
+    </main>
+    <footer class="site-footer"><a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="17" />
+                    <circle cx="20" cy="20" r="8" />
+                    <path d="M20 3v9m0 16v9M3 20h9m16 0h9" />
+                </svg></span><span data-brand>SELF DRIVE</span></a><span>Self-drive rentals, on your terms.</span>
+        <div><a href="/faq.html">FAQs</a><a href="/contact.html">Contact</a></div><small>©
+            <span data-year></span> <span data-brand>Self Drive</span></small>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111315">
+    <title>Fleet dashboard</title>
+    <link rel="stylesheet" href="/css/admin.css">
+    <script defer src="/js/api.js"></script>
+    <script defer src="/js/admin.js"></script>
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+</head>
+
+<body class="dashboard-page" data-admin-path="__ADMIN_PATH__">
+    <aside class="admin-sidebar"><a class="admin-brand" href="/"><span class="brand-mark"><svg viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="17" />
+                    <circle cx="20" cy="20" r="8" />
+                    <path d="M20 3v9m0 16v9M3 20h9m16 0h9" />
+                </svg></span><span>FLEET<br>CONTROL</span></a>
+        <p class="side-label">WORKSPACE</p><button class="side-link active"
+            data-panel="overview"><span>▦</span>Overview</button><button class="side-link"
+            data-panel="vehicles"><span>◉</span>Vehicles</button><button class="side-link"
+            data-panel="bookings"><span>▤</span>Bookings <b id="pending-count" class="side-count">0</b></button><button class="side-link" data-panel="calendar"><span>▦</span>Calendar</button><button class="side-link" data-panel="notifications"><span>✉</span>Notifications</button><button class="side-link" data-panel="settings"><span>⚙</span>Site settings</button><button id="nav-admins" class="side-link" data-panel="admins" hidden><span>◈</span>Admin accounts</button><button id="nav-audit" class="side-link" data-panel="audit" hidden><span>☰</span>Audit logs</button>
+        <div class="sidebar-bottom"><span class="admin-indicator"></span><span
+                id="admin-username">Administrator</span><button id="logout-button">Sign out ↗</button></div>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <p class="eyebrow">FLEET MANAGEMENT / <span id="today-label"></span></p>
+                <h1 id="panel-title">Overview</h1>
+            </div><a class="button button-small" href="/" target="_blank" rel="noopener">View website ↗</a>
+        </header>
+        <p class="admin-banner" id="admin-message" role="status" hidden></p>
+        <section class="admin-panel active" id="panel-overview">
+            <div class="stat-grid">
+                <article><span>Total vehicles</span><strong id="stat-cars">—</strong><small>In the fleet</small>
+                </article>
+                <article><span>Active vehicles</span><strong id="stat-active">—</strong><small>Listed for
+                        customers</small></article>
+                <article><span>Booking requests</span><strong id="stat-bookings">—</strong><small>All statuses</small>
+                </article>
+                <article class="stat-alert"><span>Pending requests</span><strong
+                        id="stat-pending">—</strong><small>Needs a review</small></article>
+                <article><span>Confirmed</span><strong id="stat-confirmed">—</strong><small>Current reservations</small>
+                </article>
+            </div>
+            <div class="admin-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">INCOMING</p>
+                        <h2>Recent booking requests</h2>
+                    </div><button class="plain-button" data-go-panel="bookings">All bookings →</button>
+                </div>
+                <div id="recent-bookings" class="table-wrap"></div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-vehicles">
+            <div class="panel-toolbar">
+                <div>
+                    <p class="eyebrow">FLEET INVENTORY</p>
+                    <p id="vehicle-count">Manage vehicle information, pricing and photos.</p>
+                </div><button class="button" id="add-car-button">Add vehicle <span>＋</span></button>
+            </div>
+            <div id="vehicle-list" class="vehicle-admin-list"></div>
+            <div id="car-editor" class="admin-card editor-card" hidden>
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">VEHICLE PROFILE</p>
+                        <h2 id="car-editor-title">Add vehicle</h2>
+                    </div><button class="plain-button" id="close-car-editor">Close ×</button>
+                </div>
+                <form id="car-form">
+                    <p id="car-deposit-warning" class="admin-warning-banner" hidden>Security deposit is not configured. Customers cannot book or confirm this vehicle until an INR amount is saved (enter 0 for an explicit ₹0.00 no-deposit policy).</p>
+                    <div class="admin-form-grid" id="car-fields"></div>
+                    <div class="editor-actions"><button class="button" type="submit">Save vehicle
+                            <span>→</span></button><button class="plain-button" id="cancel-car-edit"
+                            type="button">Cancel</button></div>
+                </form>
+                <div class="image-manager" id="image-manager" hidden>
+                    <div class="card-heading">
+                        <div>
+                            <p class="eyebrow">VEHICLE PHOTOS</p>
+                            <h3>Manage images</h3>
+                        </div>
+                    </div>
+                    <form id="image-upload-form"><label class="upload-control">Add photos <input name="files"
+                                type="file" accept="image/jpeg,image/png,image/webp" multiple required></label><button
+                            class="button button-small" type="submit">Upload images</button></form>
+                    <div id="car-images" class="image-list"></div>
+                </div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-bookings">
+            <div class="panel-toolbar booking-toolbar">
+                <div>
+                    <p class="eyebrow">CUSTOMER REQUESTS</p>
+                    <p>Confirmations recheck vehicle availability.</p>
+                </div>
+                <div class="booking-filters"><input id="booking-search" type="search"
+                        placeholder="Reference, customer or car"><select id="booking-status">
+                        <option value="">All statuses</option>
+                        <option>pending</option>
+                        <option>hold</option>
+                        <option>expired</option>
+                        <option>confirmed</option>
+                        <option>rejected</option>
+                        <option>cancelled</option>
+                        <option>completed</option>
+                    </select></div>
+            </div>
+            <div class="admin-card">
+                <div id="booking-list" class="table-wrap"></div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-calendar">
+            <div class="admin-card">
+                <div class="card-heading"><div><p class="eyebrow">SCHEDULE</p><h2>Vehicle calendar</h2><p>Bookings, active holds, maintenance and manual blocks use the business timezone.</p></div></div>
+                <div class="calendar-range-actions"><button id="calendar-prev" class="plain-button" type="button">Previous month</button><button id="calendar-next" class="plain-button" type="button">Next month</button></div>
+                <div class="calendar-filters">
+                    <label>From<input id="calendar-from" type="date"></label><label>To<input id="calendar-to" type="date"></label>
+                    <label>Vehicle<select id="calendar-vehicle"><option value="">All vehicles</option></select></label>
+                    <label>Status<select id="calendar-status"><option value="">All statuses</option><option>pending</option><option>hold</option><option>expired</option><option>confirmed</option><option>rejected</option><option>cancelled</option><option>completed</option></select></label>
+                    <button id="calendar-load" class="button button-small" type="button">Show range</button>
+                </div>
+                <div id="calendar-grid" class="calendar-grid" aria-live="polite"></div>
+            </div>
+            <div class="admin-card">
+                <div class="card-heading"><div><p class="eyebrow">MAINTENANCE &amp; MANUAL BLOCKS</p><h2>Block vehicle availability</h2><p>Times use the configured business timezone. Service notes stay admin-only.</p></div></div>
+                <form id="block-form" class="calendar-filters">
+                    <label>Vehicle<select name="car_id" required><option value="">Choose vehicle</option></select></label>
+                    <label>Block type<select name="kind"><option value="maintenance">Maintenance</option><option value="manual">Manual block</option></select></label>
+                    <label>Starts<input name="starts_at" type="datetime-local" required></label><label>Ends<input name="ends_at" type="datetime-local" required></label>
+                    <label class="span-all">Service notes<textarea name="service_notes" maxlength="2000" rows="2"></textarea></label>
+                    <button class="button button-small" type="submit">Save block</button>
+                </form>
+                <div id="availability-block-list" class="availability-block-list"></div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-notifications">
+            <div class="admin-card">
+                <div class="card-heading"><div><p class="eyebrow">SMS, EMAIL &amp; WHATSAPP OUTBOX</p><h2>Notification delivery</h2><p>Sent means the provider accepted the message. Failed messages can be retried; uncertain delivery outcomes need a provider check first.</p></div><button id="refresh-notifications" class="plain-button" type="button">Refresh</button></div>
+                <div class="notification-preferences">
+                    <p class="notification-otp-note">Customer booking verification uses email only. SMS updates below are booking notifications and are not used for OTP verification.</p>
+                    <label><input id="sms-notifications-enabled" type="checkbox"><span><strong>SMS updates</strong><small id="sms-notifications-availability">Loading provider status…</small></span></label>
+                    <label><input id="email-notifications-enabled" type="checkbox"><span><strong>Email updates</strong><small id="email-notifications-availability">Loading provider status…</small></span></label>
+                    <button id="save-notification-preferences" class="button button-small" type="button">Save notification settings</button>
+                </div>
+                <div id="notification-list" class="notification-list"></div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-settings">
+            <div class="admin-card settings-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">CUSTOMER-FACING CONTENT</p>
+                        <h2>Business details</h2>
+                        <p>Empty fields stay hidden on the public website.</p>
+                    </div>
+                </div>
+                <form id="settings-form">
+                    <div class="admin-form-grid" id="settings-fields"></div>
+                    <div class="editor-actions"><button class="button" type="submit">Save settings
+                            <span>→</span></button></div>
+                </form>
+            </div>
+            <div class="admin-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">ACCOUNT SECURITY</p>
+                        <h2>Change password</h2>
+                        <p>Updating your password revokes other active admin sessions for your account.</p>
+                    </div>
+                </div>
+                <form id="change-password-form" class="calendar-filters">
+                    <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+                    <label>New password (minimum 12 characters)<input name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+                    <button class="button button-small" type="submit">Update password</button>
+                </form>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-admins" hidden>
+            <div class="admin-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">MASTER ACCESS CONTROL</p>
+                        <h2>Admin accounts</h2>
+                        <p>Create standard admin or master accounts and activate or deactivate access.</p>
+                    </div>
+                </div>
+                <form id="create-admin-form" class="calendar-filters">
+                    <label>Username<input name="username" type="text" minlength="3" maxlength="64" required></label>
+                    <label>Password (min 12 chars)<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+                    <label>Role<select name="role"><option value="admin">Admin</option><option value="master">Master</option></select></label>
+                    <button class="button button-small" type="submit">Create admin</button>
+                </form>
+                <div id="admin-account-list" class="table-wrap"></div>
+            </div>
+        </section>
+        <section class="admin-panel" id="panel-audit" hidden>
+            <div class="admin-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">SECURITY AUDIT TRAIL</p>
+                        <h2>Admin audit logs</h2>
+                        <p>Read-only server record of authentication, RBAC, booking and handover events.</p>
+                    </div>
+                    <button id="refresh-audit-logs" class="plain-button" type="button">Refresh</button>
+                </div>
+                <div class="booking-filters audit-filters">
+                    <input id="audit-action-filter" type="search" placeholder="Filter by action">
+                    <select id="audit-outcome-filter">
+                        <option value="">All outcomes</option>
+                        <option value="success">success</option>
+                        <option value="failure">failure</option>
+                        <option value="blocked">blocked</option>
+                    </select>
+                </div>
+                <div id="audit-log-list" class="table-wrap"></div>
+            </div>
+        </section>
+    </main>
+    <div id="confirm-dialog" class="confirm-overlay" hidden>
+        <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+            <p class="eyebrow">PLEASE CONFIRM</p>
+            <h2 id="confirm-title">Continue with this action?</h2>
+            <p id="confirm-copy"></p>
+            <div><button id="confirm-cancel" class="plain-button">Cancel</button><button id="confirm-accept"
+                    class="button">Continue</button></div>
+        </div>
+    </div>
+    <div id="booking-customer-dialog" class="confirm-overlay" hidden>
+        <form id="booking-customer-form" class="confirm-card customer-booking-editor" role="dialog" aria-modal="true" aria-labelledby="booking-customer-title">
+            <p class="eyebrow">CUSTOMER BOOKING VIEW</p>
+            <h2 id="booking-customer-title">Customer update</h2>
+            <label>Payment status <small>Manually maintained; no payment gateway is connected.</small>
+                <select name="payment_status"><option value="not_recorded">Not recorded</option><option value="unpaid">Unpaid</option><option value="partially_paid">Partially paid</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select>
+            </label>
+            <label>Customer-safe remarks <small>Only enter text that is appropriate for the customer to see.</small>
+                <textarea name="customer_safe_remarks" maxlength="2000" rows="4"></textarea>
+            </label>
+            <div><button id="booking-customer-cancel" class="plain-button" type="button">Cancel</button><button class="button" type="submit">Save customer update</button></div>
+        </form>
+    </div>
+    <div id="handover-dialog" class="confirm-overlay" hidden>
+        <div class="confirm-card customer-booking-editor" role="dialog" aria-modal="true" aria-labelledby="handover-dialog-title">
+            <p class="eyebrow">VEHICLE HANDOVER OTP</p>
+            <h2 id="handover-dialog-title">Verify customer handover</h2>
+            <p id="handover-dialog-summary"></p>
+            <div class="handover-dialog-section">
+                <small>Handover requires confirmed booking, payment status set to Paid, and an active operational vehicle.</small>
+                <button id="handover-send-otp" class="plain-button" type="button">Generate / Send Handover OTP</button>
+            </div>
+            <form id="handover-verify-form" class="customer-booking-editor">
+                <label>Customer 6-digit handover OTP<small>Enter the OTP presented by the customer from their email.</small>
+                    <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" required>
+                </label>
+                <p id="handover-dialog-feedback" class="handover-dialog-feedback" hidden></p>
+                <div><button id="handover-cancel" class="plain-button" type="button">Close</button><button class="button" type="submit">Verify &amp; hand over</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="booking-detail-dialog" class="confirm-overlay" hidden>
+        <div class="confirm-card admin-booking-detail-card" role="dialog" aria-modal="true" aria-labelledby="booking-detail-title">
+            <p class="eyebrow">BOOKING SUMMARY</p>
+            <h2 id="booking-detail-title">Booking details</h2>
+            <p id="booking-detail-meta" class="table-sub"></p>
+            <div class="admin-pricing-split">
+                <div class="admin-pricing-metric">
+                    <span>Rental Amount</span>
+                    <strong id="detail-rental-amount">—</strong>
+                    <small id="detail-rental-breakdown"></small>
+                </div>
+                <div class="admin-pricing-metric">
+                    <span>Security Deposit</span>
+                    <strong id="detail-security-deposit">—</strong>
+                    <small>Refundable after returning the car to the owner.</small>
+                </div>
+            </div>
+            <div class="admin-total-payable-row">
+                <span>Total Payable</span>
+                <strong id="detail-total-payable">—</strong>
+            </div>
+            <div class="admin-dl-box">
+                <div class="admin-dl-copy">
+                    <span class="eyebrow">CUSTOMER DRIVING LICENCE NUMBER</span>
+                    <strong id="detail-dl-value" class="admin-dl-value">—</strong>
+                    <small id="detail-dl-note"></small>
+                </div>
+                <button id="detail-dl-reveal" class="plain-button" type="button" hidden>Reveal DL</button>
+            </div>
+            <p id="detail-dl-feedback" class="handover-dialog-feedback" hidden></p>
+            <div class="editor-actions">
+                <button id="booking-detail-close" class="button" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
